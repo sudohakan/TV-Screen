@@ -67,6 +67,10 @@ public class ScreenService extends AccessibilityService {
                 } else {
                     respond(out, "200 OK", "image/jpeg", jpeg);
                 }
+            } else if (path.startsWith("/click")) {
+                String result = clickText(path);
+                respond(out, result.startsWith("ok") ? "200 OK" : "404 Not Found", "text/plain",
+                        result.getBytes(StandardCharsets.UTF_8));
             } else if (path.startsWith("/tap")) {
                 String result = tap(path);
                 respond(out, result.equals("ok") ? "200 OK" : "400 Bad Request", "text/plain",
@@ -118,6 +122,60 @@ public class ScreenService extends AccessibilityService {
     }
 
     /** Takes a fresh screenshot; the platform allows one per second, so a request inside that window reuses the last frame. A failed capture returns null, never a stale frame. */
+    /**
+     * "/click?text=Türkçe%20Dublaj[&n=2]": finds the n-th visible node (default 1) whose text or content description
+     * contains the text (case-insensitive), then clicks it or its nearest clickable ancestor. Works where injected
+     * touch gestures are cancelled (TV boxes have no touch screen).
+     */
+    private String clickText(String path) {
+        int q = path.indexOf('?');
+        if (q < 0) return "text required";
+        String text = null;
+        int nth = 1;
+        for (String kv : path.substring(q + 1).split("&")) {
+            String[] p = kv.split("=", 2);
+            if (p.length != 2) continue;
+            try {
+                String v = java.net.URLDecoder.decode(p[1], "UTF-8");
+                if (p[0].equals("text")) text = v;
+                if (p[0].equals("n") && v.matches("\\d{1,3}")) nth = Integer.parseInt(v);
+            } catch (java.io.UnsupportedEncodingException e) { return "bad encoding"; }
+        }
+        if (text == null || text.isEmpty()) return "text required";
+        String needle = text.toLowerCase(java.util.Locale.ROOT);
+        java.util.List<android.view.accessibility.AccessibilityNodeInfo> hits = new java.util.ArrayList<>();
+        for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
+            android.view.accessibility.AccessibilityNodeInfo root = w.getRoot();
+            if (root != null) collect(root, needle, hits);
+        }
+        if (hits.size() < nth) return "not found (" + hits.size() + " match)";
+        android.view.accessibility.AccessibilityNodeInfo node = hits.get(nth - 1);
+        for (android.view.accessibility.AccessibilityNodeInfo n = node; n != null; n = n.getParent()) {
+            if (n.isClickable() && n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)) {
+                return "ok " + hits.size() + " match";
+            }
+        }
+        return node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
+                ? "ok " + hits.size() + " match" : "click refused";
+    }
+
+    private static final int MAX_DEPTH = 60;
+
+    private void collect(android.view.accessibility.AccessibilityNodeInfo n, String needle,
+                         java.util.List<android.view.accessibility.AccessibilityNodeInfo> hits) {
+        collect(n, needle, hits, 0);
+    }
+
+    private void collect(android.view.accessibility.AccessibilityNodeInfo n, String needle,
+                         java.util.List<android.view.accessibility.AccessibilityNodeInfo> hits, int depth) {
+        if (n == null || depth > MAX_DEPTH) return;
+        CharSequence t = n.getText(), d = n.getContentDescription();
+        boolean match = (t != null && t.toString().toLowerCase(java.util.Locale.ROOT).contains(needle))
+                || (d != null && d.toString().toLowerCase(java.util.Locale.ROOT).contains(needle));
+        if (match && n.isVisibleToUser()) hits.add(n);
+        for (int i = 0; i < n.getChildCount(); i++) collect(n.getChild(i), needle, hits, depth + 1);
+    }
+
     private static final int MAX_COORD = 10000;
     private static final long TAP_MS = 60;
 

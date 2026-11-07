@@ -39,7 +39,8 @@ Enable **TV Ekran** in Settings > Device Preferences > Accessibility, then open 
 | Endpoint | Response |
 |---|---|
 | `GET /screen.jpg` | Current screen as JPEG, `503` when the capture failed |
-| `GET /tap?x=<px>&y=<px>` | Taps that screen point through the accessibility gesture API; `ok`, or `400` with the reason |
+| `GET /click?text=<text>[&n=<k>]` | Clicks the k-th visible node whose text or description contains the text (case-insensitive), or its clickable parent; `ok <matches>` or `404` |
+| `GET /tap?x=<px>&y=<px>` | Taps that point through the accessibility gesture API. Boxes without a touch screen cancel injected gestures (`400 gesture cancelled`); use `/click` there |
 | `GET /health` | `ok` |
 
 The HTTP server on port 8085 has no authentication: anyone on the same network can see the screen and tap on it. Install it only on a trusted home network and never forward the port to the internet.
