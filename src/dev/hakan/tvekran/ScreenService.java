@@ -67,6 +67,10 @@ public class ScreenService extends AccessibilityService {
                 } else {
                     respond(out, "200 OK", "image/jpeg", jpeg);
                 }
+            } else if (path.startsWith("/tap")) {
+                String result = tap(path);
+                respond(out, result.equals("ok") ? "200 OK" : "400 Bad Request", "text/plain",
+                        result.getBytes(StandardCharsets.UTF_8));
             } else if (path.startsWith("/health")) {
                 respond(out, "200 OK", "text/plain", "ok".getBytes(StandardCharsets.UTF_8));
             } else {
@@ -114,6 +118,37 @@ public class ScreenService extends AccessibilityService {
     }
 
     /** Takes a fresh screenshot; the platform allows one per second, so a request inside that window reuses the last frame. A failed capture returns null, never a stale frame. */
+    private static final int MAX_COORD = 10000;
+    private static final long TAP_MS = 60;
+
+    /** "/tap?x=460&y=900" in screen pixels; performs a single tap through the accessibility gesture API. */
+    private String tap(String path) {
+        int q = path.indexOf('?');
+        if (q < 0) return "x and y required";
+        int x = -1, y = -1;
+        for (String kv : path.substring(q + 1).split("&")) {
+            String[] p = kv.split("=", 2);
+            if (p.length != 2 || !p[1].matches("\\d{1,5}")) continue;
+            if (p[0].equals("x")) x = Integer.parseInt(p[1]);
+            if (p[0].equals("y")) y = Integer.parseInt(p[1]);
+        }
+        if (x < 0 || y < 0 || x > MAX_COORD || y > MAX_COORD) return "x and y required";
+        android.graphics.Path stroke = new android.graphics.Path();
+        stroke.moveTo(x, y);
+        android.accessibilityservice.GestureDescription gesture = new android.accessibilityservice.GestureDescription.Builder()
+                .addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(stroke, 0, TAP_MS))
+                .build();
+        CountDownLatch done = new CountDownLatch(1);
+        boolean[] ok = {false};
+        boolean sent = dispatchGesture(gesture, new GestureResultCallback() {
+            @Override public void onCompleted(android.accessibilityservice.GestureDescription g) { ok[0] = true; done.countDown(); }
+            @Override public void onCancelled(android.accessibilityservice.GestureDescription g) { done.countDown(); }
+        }, null);
+        if (!sent) return "dispatch refused";
+        try { done.await(3, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        return ok[0] ? "ok" : "gesture cancelled";
+    }
+
     private byte[] capture() {
         synchronized (captureLock) {
             long now = System.currentTimeMillis();

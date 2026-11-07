@@ -39,9 +39,10 @@ Enable **TV Ekran** in Settings > Device Preferences > Accessibility, then open 
 | Endpoint | Response |
 |---|---|
 | `GET /screen.jpg` | Current screen as JPEG, `503` when the capture failed |
+| `GET /tap?x=<px>&y=<px>` | Taps that screen point through the accessibility gesture API; `ok`, or `400` with the reason |
 | `GET /health` | `ok` |
 
-The HTTP server on port 8085 has no authentication: anyone on the same network can see the screen. Install it only on a trusted home network and never forward the port to the internet.
+The HTTP server on port 8085 has no authentication: anyone on the same network can see the screen and tap on it. Install it only on a trusted home network and never forward the port to the internet.
 
 ## Project structure
 
