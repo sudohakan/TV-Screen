@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and sign the TV Ekran screenshot accessibility service without Gradle.
+# Build and sign the TV Screen screenshot accessibility service without Gradle.
 set -euo pipefail
 cd "$(dirname "$0")"
 SDK="${ANDROID_SDK:-$HOME/android-sdk}"

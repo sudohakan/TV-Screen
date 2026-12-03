@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/icon-512.png" alt="TV Ekran" width="160" />
+<img src="docs/icon-512.png" alt="TV Screen" width="160" />
 
-# TV Ekran
+# TV Screen
 
 **Serves an Android TV box's current screen as a JPEG over HTTP, without the screen-capture consent dialog.**
 
@@ -34,7 +34,7 @@ Android installs an update over an existing copy only when both are signed with 
 
 ## Usage
 
-Enable **TV Ekran** in Settings > Device Preferences > Accessibility, then open `http://<box-address>:8085/screen.jpg`.
+Enable **TV Screen** in Settings > Device Preferences > Accessibility, then open `http://<box-address>:8085/screen.jpg`.
 
 | Endpoint | Response |
 |---|---|

@@ -10,12 +10,12 @@
     <application
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/banner"
-        android:label="TV Ekran"
+        android:label="TV Screen"
         android:allowBackup="false">
 
         <service
             android:name=".ScreenService"
-            android:label="TV Ekran"
+            android:label="TV Screen"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
             <intent-filter>
